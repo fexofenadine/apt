@@ -17,7 +17,7 @@ sudo apt install cbzlab
 
 | Package | What it is |
 |---|---|
-| `cbzlab` | [cbzLab](https://github.com/fexofenadine/cbzLab), a metadata editor for comic book archives (from its first release after 3.4.0) |
+| `cbzlab` | [cbzLab](https://github.com/fexofenadine/cbzLab), a metadata editor for comic book archives |
 
 To remove the repository, delete `/etc/apt/sources.list.d/fexofenadine.sources`.
 
