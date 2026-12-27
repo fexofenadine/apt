@@ -1,0 +1,2 @@
+# GitHub projects whose releases carry .deb files, one owner/name per line
+fexofenadine/cbzLab

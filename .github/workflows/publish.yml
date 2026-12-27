@@ -1,0 +1,63 @@
+name: publish
+
+# rebuilds the repository from the projects' latest releases: daily, on any change here, or by hand
+# right after a release with `gh workflow run publish.yml -R fexofenadine/apt`
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Import the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: printf '%s' "$SIGNING_KEY" | gpg --batch --import
+
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -qq apt-utils
+          ./build.sh _site
+
+      # adds what was just built to this runner's own apt, as a user would
+      - name: Check that apt accepts it
+        run: |
+          sed "s|https://fexofenadine.github.io/apt|file://$PWD/_site|" _site/fexofenadine.sources |
+            sudo tee /etc/apt/sources.list.d/fexofenadine.sources > /dev/null
+          sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/fexofenadine.sources \
+            -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # github turns a schedule off after 60 days without a commit; this restarts that count
+      - name: Keep the daily run going
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publish.yml/enable"
